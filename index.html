@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoMind - ذاكرة في أذنيك</title>
+    
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+            text-align: right; /* المحاذاة الافتراضية لليمين */
+        }
+
+        .container {
+            width: 90%;
+            max-width: 450px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            direction: rtl; /* لدعم اللغة العربية */
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: #4c84ff;
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #6c757d;
+            font-size: 1em;
+        }
+
+        .user-selection p {
+            text-align: center;
+            color: #343a40;
+            font-size: 1.2em;
+            margin-bottom: 25px;
+        }
+
+        /* تنسيق الأزرار الرئيسية */
+        button {
+            width: 100%;
+            padding: 20px 25px;
+            margin-bottom: 15px;
+            font-size: 20px;
+            border: none;
+            cursor: pointer;
+            color: white;
+            border-radius: 15px;
+            text-align: center;
+            background: linear-gradient(135deg, #4c84ff, #6bb8ff); 
+            box-shadow: 0 5px 15px rgba(76, 132, 255, 0.4);
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.95;
+        }
+
+        /* تنسيق واجهة التفاصيل الثانية */
+        .details-box {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background-color: #f9f9f9;
+        }
+
+        .details-box h2 {
+            color: #4c84ff;
+            font-size: 1.6em;
+            border-bottom: 2px solid #4c84ff;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .details-box ul {
+            list-style: none;
+            padding: 0;
+            line-height: 1.8;
+        }
+
+        .details-box li {
+            background-color: #e9ecef;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .details-box li:hover {
+            background-color: #dee2e6;
+        }
+
+        .voice-prompt {
+            font-weight: bold;
+            color: #28a745; 
+            display: block;
+            margin: 15px 0;
+            padding: 10px;
+            border: 1px solid #28a745;
+            border-radius: 5px;
+        }
+
+        /* تنسيق زر التشغيل */
+        .action-btn {
+            background: linear-gradient(135deg, #28a745, #43a047); 
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .back-btn {
+            background: #6c757d;
+            margin-top: 20px;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>EchoMind</h1>
+            <p>ذاكرة في أذنيك</p>
+        </header>
+
+        <div id="main-selection" class="user-selection">
+            <p>مرحباً بك، اختر نوع المستخدم:</p>
+
+            <button id="patient-btn" onclick="selectUser('patient')">
+                المريض
+            </button>
+
+            <button id="caretaker-btn" onclick="selectUser('caretaker')">
+                المسؤول/المرافق
+            </button>
+        </div>
+
+        <div id="details-section" class="details-box" style="display:none;">
+        </div>
+    </div>
+
+    <script>
+        
+        // =======================================================
+        // وظائف الصوت الأساسية
+        // =======================================================
+        function speakText(text) {
+            // التحقق من دعم المتصفح لخاصية النطق
+            if ('speechSynthesis' in window) {
+                // إيقاف أي نطق سابق
+                speechSynthesis.cancel();
+                
+                // إنشاء كائن النطق
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // تحديد اللغة (العربية السعودية)
+                utterance.lang = 'ar-SA'; 
+                
+                // بدء النطق
+                speechSynthesis.speak(utterance);
+            } else {
+                alert("متصفحك لا يدعم خاصية تحويل النص إلى كلام (النطق).");
+            }
+        }
+
+        function goBack() {
+            // وظيفة للعودة إلى واجهة الاختيار الرئيسية
+            const mainSelection = document.getElementById('main-selection');
+            const detailsSection = document.getElementById('details-section');
+            
+            // إيقاف أي نطق حالي عند العودة
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+            }
+            
+            // تبديل عرض الواجهات
+            detailsSection.style.display = 'none';
+            mainSelection.style.display = 'block';
+        }
+
+
+        // =======================================================
+        // وظائف واجهة المريض (التفاصيل والتنبيهات الصوتية الموسعة)
+        // =======================================================
+
+        // دالة لمعالجة النطق عند الضغط على أي عنصر في القائمة
+        function handlePatientAction(reminderType) {
+            let reminderText = "";
+            
+            switch(reminderType) {
+                case 'medication':
+                    reminderText = "تنبيه الدواء: حان وقت دواء الضغط الآن. من فضلك، تناوله في الدقائق العشر القادمة.";
+                    break;
+                case 'appointment':
+                    reminderText = "تذكير المشوار: لديك موعد مهم في تمام الساعة الخامسة مساءً. لا تنسَ المفاتيح والنظارة.";
+                    break;
+                case 'birthday':
+                    reminderText = "تذكير اجتماعي: عيد ميلاد حفيدكِ العزيزة نورة اليوم. لا تنسى الاتصال بها أو إعطائها الهدية.";
+                    break;
+                case 'exercise':
+                    reminderText = "تذكير التمارين: حان وقت تمارين الذاكرة اليومية أو المشي لمدة خمسة عشر دقيقة. النشاط مهم لصحتك.";
+                    break;
+                default:
+                    reminderText = "لا يوجد تنبيه حالي لهذا القسم.";
+            }
+            
+            // نطق النص المحدد
+            speakText(reminderText);
+            alert("📢 (تم نطق التنبيه): " + reminderText);
+        }
+
+        // دالة لتشغيل التذكير السياقي (زر ذكرني الآن)
+        function triggerContextualReminder() {
+            const memoryText = "تذكير الذاكرة السياقي: لا تنسَ أن سالم حفيدك سيزورك بعد ساعة! هذا التذكير سُحب من شريحة الميموري بناءً على موقعك.";
+            
+            speakText(memoryText);
+            
+            // عرض التذكير بشكل مرئي
+            const reminderDisplayArea = document.getElementById('dynamic-reminder-display');
+            reminderDisplayArea.innerHTML = `
+                <div style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
+                    <p style="margin:0;">🧠 **تذكير مرئي:** ${memoryText}</p>
+                </div>
+            `;
+        }
+
+        // =======================================================
+        // وظائف واجهة المسؤول (المتابعة الموسعة)
+        // =======================================================
+
+        // دالة لمعالجة النطق عند الضغط على أي عنصر في واجهة المسؤول
+        function handleCaretakerAction(dataType) {
+            let statusText = "";
+            
+            switch(dataType) {
+                case 'location':
+                    statusText = "موقع المريض الحالي: المريض موجود في المنزل حسب نظام تحديد المواقع. الموقع آمن.";
+                    break;
+                case 'blood_pressure':
+                    statusText = "قراءة الضغط: قراءة الضغط الأخيرة ممتازة، مائة وعشرون على ثمانين. لا يوجد قلق.";
+                    break;
+                case 'sugar':
+                    statusText = "مستوى السكر: مستوى السكر جيد، مائة وعشرة ملغرام لكل ديسيلتر. نوصي بتناول الوجبة التالية.";
+                    break;
+                case 'improvement':
+                    statusText = "ملاحظات التحسن: تشير تحسناته إلى زيادة في تذكر الأسماء والتواريخ بنسبة خمسة عشر بالمائة هذا الأسبوع. واصلوا استخدام التذكيرات.";
+                    break;
+                default:
+                    statusText = "تم تحديث البيانات بنجاح، يرجى التأكد من إدخال كافة التذكيرات اليومية.";
+            }
+            
+            // نطق النص المحدد
+            speakText(statusText);
+            alert("📢 (تم نطق المعلومة): " + statusText);
+        }
+
+
+        // =======================================================
+        // دالة تحديد المستخدم الرئيسية
+        // =======================================================
+        function selectUser(userType) {
+            const mainSelection = document.getElementById('main-selection');
+            const detailsSection = document.getElementById('details-section');
+
+            // إخفاء واجهة الاختيار وإظهار واجهة التفاصيل
+            mainSelection.style.display = 'none';
+            detailsSection.style.display = 'block';
+
+            let contentHTML = '';
+            const patientName = "أحمد"; 
+            
+            // محتوى واجهة المريض الموسع
+            if (userType === 'patient') {
+                const initialGreeting = `أهلاً بك يا ${patientName}! أنا إيكو مايند، ذاكرتك الإضافية.`;
+                
+                // نطق التحية الأولية
+                speakText(initialGreeting);
+                
+                contentHTML = `
+                    <h2><span style="color:#28a745;">🎧</span> واجهة المريض: تذكيراتك اليومية</h2>
+                    
+                    <span class="voice-prompt">
+                        📢 تـنـبـيـه صـوتـي ترحيبي: "${initialGreeting}" اضغط على أي تذكير لسماع تفاصيله.
+                    </span>
+                    
+                    <button class="action-btn" onclick="triggerContextualReminder()">
+                        🧠 ذكرني الآن! (سحب معلومة من شريحة الميموري)
+                    </button>
+                    
+                    <div id="dynamic-reminder-display" style="margin-top: 15px;">
+                        </div>
+                    
+                    <ul style="border-top: 1px dashed #ccc; padding-top: 10px;">
+                        <li onclick="handlePatientAction('medication')">
+                            <strong>💊 الدواء:</strong> حان وقت دواء الضغط. (اضغط للاستماع)
+                        </li>
+                        <li onclick="handlePatientAction('appointment')">
+                            <strong>🚗 المشاوير:</strong> لديك موعد هام في الخامسة مساءً. (اضغط للاستماع)
+                        </li>
+                        <li onclick="handlePatientAction('birthday')">
+                            <strong>🎉 الذكريات العائلية:</strong> عيد ميلاد حفيدتك نورة اليوم! (اضغط للاستماع)
+                        </li>
+                        <li onclick="handlePatientAction('exercise')">
+                            <strong>🏋️ التمارين الهامة:</strong> يجب القيام بتمارين الذاكرة اليومية. (اضغط للاستماع)
+                        </li>
+                        <li><strong>🍽️ الوجبة:</strong> تذكير الغداء. (لا يوجد نطق مبرمج مخصص لهذا)</li>
+                    </ul>
+                `;
+
+            // محتوى واجهة المسؤول الموسع
+            } else if (userType === 'caretaker') {
+                speakText("مرحباً بك أيها المسؤول. من هنا يمكنك متابعة حالة المريض وإدارة تذكيراته.");
+                contentHTML = `
+                    <h2><span style="color:#28a745;">📝</span> واجهة المسؤول: المتابعة والإدارة</h2>
+                    
+                    <span class="voice-prompt">
+                        📢 تـنـبـيـه صـوتـي ترحيبي: "مرحباً بك أيها المسؤول. اضغط على أي عنصر لمتابعة حالة المريض."
+                    </span>
+
+                    <ul>
+                        <li onclick="handleCaretakerAction('location')">
+                            <strong>📍 متابعة الموقع:</strong> عرض موقع المريض الحالي. (اضغط للاستماع)
+                        </li>
+                        <li onclick="handleCaretakerAction('improvement')">
+                            <strong>📈 تقرير التحسن:</strong> متابعة تقدم المريض في تذكر المعلومات. (اضغط للاستماع)
+                        </li>
+                        <li onclick="handleCaretakerAction('blood_pressure')">
+                            <strong>❤️ قراءة الضغط:</strong> القراءة الأخيرة: 120/80. (اضغط للاستماع)
+                        </li>
+                        <li onclick="handleCaretakerAction('sugar')">
+                            <strong>🩸 مستوى السكر:</strong> القراءة الأخيرة: 110. (اضغط للاستماع)
+                        </li>
+                        <li><strong>✅ إدارة الأدوية والذكريات:</strong> إعداد بيانات جديدة للسماعة. (لا يوجد نطق مبرمج مخصص لهذا)</li>
+                    </ul>
+                `;
+            }
+
+            // إضافة زر العودة في نهاية كل واجهة تفاصيل
+            contentHTML += '<button class="back-btn" onclick="goBack()">العودة للرئيسية</button>';
+            detailsSection.innerHTML = contentHTML;
+        }
+    </script>
+
+</body>
+  </html>
